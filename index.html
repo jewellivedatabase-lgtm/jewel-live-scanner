@@ -1,0 +1,161 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JEWEL LIVE QR Scanner</title>
+
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #111;
+      color: white;
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
+
+    h1 {
+      color: #d5ad62;
+      margin-top: 15px;
+    }
+
+    #reader {
+      width: 100%;
+      max-width: 500px;
+      margin: 25px auto;
+      border: 2px solid #d5ad62;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    #status {
+      margin: 20px auto;
+      color: #ddd;
+      font-size: 16px;
+      line-height: 1.5;
+    }
+
+    button {
+      background: #d5ad62;
+      color: #111;
+      border: none;
+      border-radius: 8px;
+      padding: 14px 25px;
+      font-size: 16px;
+      font-weight: bold;
+      margin: 8px;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+    }
+
+    .small {
+      color: #aaa;
+      font-size: 13px;
+      margin-top: 25px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>JEWEL LIVE</h1>
+  <p>Jewellery QR Scanner</p>
+
+  <div id="reader"></div>
+
+  <div id="status">Starting camera...</div>
+
+  <button id="restartButton" onclick="startScanner()" style="display:none">
+    Scan Again
+  </button>
+
+  <p class="small">
+    Point your camera at a JEWEL LIVE QR code.
+  </p>
+
+  <script>
+    const APP_URL =
+      "https://script.google.com/macros/s/AKfycbzdkWshsTy9c7I12jLbuAyCZwtdgcIvUpXgqHdKWlnvona363IfMvv9VO2TewsSPqHg/exec";
+
+    let scanner = null;
+    let processing = false;
+
+    async function startScanner() {
+      processing = false;
+
+      document.getElementById("restartButton").style.display = "none";
+      document.getElementById("status").textContent =
+        "Requesting camera access...";
+
+      try {
+        if (scanner) {
+          try {
+            await scanner.stop();
+            await scanner.clear();
+          } catch (e) {}
+        }
+
+        scanner = new Html5Qrcode("reader");
+
+        await scanner.start(
+          { facingMode: "environment" },
+          {
+            fps: 10,
+            qrbox: { width: 250, height: 250 },
+            aspectRatio: 1
+          },
+          onScanSuccess,
+          () => {}
+        );
+
+        document.getElementById("status").textContent =
+          "Camera ready. Point it at a jewellery QR code.";
+
+      } catch (error) {
+        document.getElementById("status").textContent =
+          "Camera error: " + error +
+          ". Allow camera access in Safari and try again.";
+
+        document.getElementById("restartButton").style.display = "inline-block";
+      }
+    }
+
+    async function onScanSuccess(decodedText) {
+      if (processing) return;
+
+      processing = true;
+
+      document.getElementById("status").textContent =
+        "QR code detected! Opening jewellery record...";
+
+      try {
+        await scanner.stop();
+      } catch (e) {}
+
+      let serial = decodedText.trim();
+
+      try {
+        const url = new URL(decodedText);
+        serial = url.searchParams.get("serial") || serial;
+      } catch (e) {
+        const match = decodedText.match(/[?&]serial=([^&]+)/i);
+        if (match) {
+          serial = decodeURIComponent(match[1]);
+        }
+      }
+
+      window.location.href =
+        APP_URL + "?serial=" + encodeURIComponent(serial);
+    }
+
+    window.addEventListener("load", startScanner);
+  </script>
+
+</body>
+</html>
